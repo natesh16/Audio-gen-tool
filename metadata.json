@@ -1,0 +1,6 @@
+{
+  "name": "JSR Travels Voiceover Studio",
+  "description": "Studio-grade corporate voiceover generation engine with locked Indian English male voice identity for JSR Travels enterprise mobility.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
