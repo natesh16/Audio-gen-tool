@@ -1,6 +1,11 @@
-import { base64ToBlob, audioBufferToWav } from '../utils/wavUtils';
+import { base64ToBlob } from '../utils/wavUtils';
 
-export interface IndianVoiceProfile {
+export type EmotionVariation =
+  | 'natural_confident'
+  | 'warm_conversational'
+  | 'energetic_expressive';
+
+export interface VoiceProfile {
   id: string;
   name: string;
   gender: 'male' | 'female';
@@ -18,96 +23,123 @@ export interface VoiceGenerationParams {
   script: string;
   voiceId: string;
   modelName: string;
-  emotionVariation: 'corporate_confident' | 'reassuring_dependable' | 'uplifting_inspirational';
+  emotionVariation: EmotionVariation;
   speedWpm: number;
 }
 
 export interface VoiceGenerationResult {
   id: string;
-  audioUrl: string;
-  audioBlob: Blob;
+  audioUrl: string | null;
+  audioBlob: Blob | null;
   audioBase64?: string;
+  mimeType?: string;
   script: string;
   durationSec: number;
   wordCount: number;
-  voiceProfile: IndianVoiceProfile;
+  voiceProfile: VoiceProfile;
   voiceName: string;
   voiceGender: 'male' | 'female';
   modelUsed: string;
-  emotionVariation: string;
+  emotionVariation: EmotionVariation;
+  speedWpm: number;
   createdAt: string;
   isFallback: boolean;
   isQuotaExceeded?: boolean;
+  missingApiKey?: boolean;
+  fallbackMessage?: string;
 }
 
-export const INDIAN_VOICE_PROFILES: IndianVoiceProfile[] = [
-  // MEN VOICES
+export function getAudioFileExtension(mimeType?: string): string {
+  const mime = (mimeType || 'audio/wav').toLowerCase();
+  if (mime.includes('mpeg') || mime.includes('mp3')) return 'mp3';
+  if (mime.includes('ogg')) return 'ogg';
+  if (mime.includes('webm')) return 'webm';
+  if (mime.includes('aac')) return 'aac';
+  if (mime.includes('flac')) return 'flac';
+  return 'wav';
+}
+
+export function downloadTakeAudio(take: VoiceGenerationResult): boolean {
+  if (!take.audioUrl) return false;
+  const slug = take.voiceName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const ext = getAudioFileExtension(take.mimeType);
+  const a = document.createElement('a');
+  a.href = take.audioUrl;
+  a.download = `voiceover_${slug}_${take.id}.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  return true;
+}
+
+export const VOICE_PROFILES: VoiceProfile[] = [
+  // Men
   {
     id: 'rajesh_male',
     name: 'Rajesh',
     gender: 'male',
     ageRange: '30–38 years old',
-    accent: 'Natural, neutral Indian English with authentic South Indian pronunciation influence',
+    accent: 'Natural, neutral Indian English with warm South Indian cadence',
     timbre: 'Rich baritone, natural chest resonance, clean and smooth tonal texture',
     pitch: 'Medium to medium-low',
-    vocalCharacter: 'Warm, confident, mature, trustworthy, polished corporate narrator',
+    vocalCharacter: 'Warm, confident, mature, trustworthy, polished narrator',
     basePrebuiltVoice: 'Fenrir',
-    badge: 'Master Locked Male Spec',
-    description: 'The flagship corporate narrator for JSR Travels. Resonant baritone with reassuring authority.',
+    badge: 'Flagship Narrator',
+    description: 'Resonant baritone with reassuring authority, ideal for documentaries, explainers, and brand narration.',
   },
   {
     id: 'arjun_male',
     name: 'Arjun',
     gender: 'male',
     ageRange: '28–34 years old',
-    accent: 'Urban pan-Indian corporate English (Bangalore/Hyderabad/Mumbai executive)',
+    accent: 'Urban pan-Indian English, crisp and articulate',
     timbre: 'Clear, crisp, energetic baritone-tenor, smooth and approachable',
     pitch: 'Medium',
-    vocalCharacter: 'Modern, confident, articulate, tech-forward mobility leader',
+    vocalCharacter: 'Modern, confident, articulate, upbeat presenter',
     basePrebuiltVoice: 'Puck',
-    badge: 'Modern Executive',
-    description: 'Fresh and dynamic corporate tone ideal for innovation, app-based mobility, and youth workforce.',
+    badge: 'Modern Presenter',
+    description: 'Fresh and dynamic tone ideal for product demos, YouTube videos, and tech walkthroughs.',
   },
   {
     id: 'vikram_male',
     name: 'Vikram',
     gender: 'male',
     ageRange: '40–48 years old',
-    accent: 'Seasoned Indian English with distinguished corporate cadence',
+    accent: 'Seasoned Indian English with distinguished cadence',
     timbre: 'Deep grounded baritone, heavy chest presence, steady pacing',
     pitch: 'Medium-low to low',
-    vocalCharacter: 'Senior director, maximum safety assurance, dependable and steadfast',
+    vocalCharacter: 'Senior narrator, dependable, calm, and authoritative',
     basePrebuiltVoice: 'Charon',
-    badge: 'Senior Director',
-    description: 'Commanding, highly experienced voice conveying safety, punctuality, and fleet leadership.',
+    badge: 'Deep Baritone',
+    description: 'Commanding, experienced voice well suited for audiobooks, training, and serious narration.',
   },
   {
     id: 'dev_male',
     name: 'Dev',
     gender: 'male',
     ageRange: '32–36 years old',
-    accent: 'Polished Indian commercial English with television advertising precision',
+    accent: 'Polished neutral Indian English with broadcast precision',
     timbre: 'Punchy, articulate, resonant broadcast timbre',
     pitch: 'Medium',
-    vocalCharacter: 'Crisp commercial voiceover artist, premium automotive delivery',
+    vocalCharacter: 'Crisp commercial voiceover artist, engaging delivery',
     basePrebuiltVoice: 'Fenrir',
     badge: 'Commercial Broadcast',
-    description: 'Sharp commercial tone tailored for brand films, television commercials, and investor reels.',
+    description: 'Sharp commercial tone tailored for ads, promos, trailers, and launch reels.',
   },
 
-  // WOMEN VOICES
+  // Women
   {
     id: 'priya_female',
     name: 'Priya',
     gender: 'female',
     ageRange: '30–36 years old',
-    accent: 'Natural neutral Indian English with elegant South Indian executive cadence',
-    timbre: 'Warm, polished, clear, silky smooth resonance with pristine diction',
-    pitch: 'Medium to medium-high with grounded chest warmth',
-    vocalCharacter: 'Authoritative yet approachable, composed, trustworthy corporate leader',
+    accent: 'Natural neutral Indian English with elegant cadence',
+    timbre: 'Warm, polished, clear, smooth resonance with crisp diction',
+    pitch: 'Medium to medium-high with grounded warmth',
+    vocalCharacter: 'Authoritative yet approachable, composed, trustworthy narrator',
     basePrebuiltVoice: 'Kore',
-    badge: 'Flagship Corporate Female',
-    description: 'The premier female voice for JSR Travels. Perfectly balanced authority and corporate warmth.',
+    badge: 'Flagship Female',
+    description: 'Balanced warmth and clarity for explainers, e-learning, and professional narration.',
   },
   {
     id: 'ananya_female',
@@ -117,124 +149,79 @@ export const INDIAN_VOICE_PROFILES: IndianVoiceProfile[] = [
     accent: 'Contemporary metro Indian English, fluent and crisp',
     timbre: 'Bright, articulate, modern, vibrant with excellent intelligibility',
     pitch: 'Medium-high',
-    vocalCharacter: 'Engaging, forward-thinking, empathetic corporate mobility host',
+    vocalCharacter: 'Engaging, friendly, empathetic presenter',
     basePrebuiltVoice: 'Zephyr',
-    badge: 'Modern Mobility Host',
-    description: 'Bright and articulate, ideal for onboarding, digital mobility walkthroughs, and modern campaigns.',
+    badge: 'Modern Host',
+    description: 'Bright and articulate, great for onboarding, tutorials, podcasts, and social videos.',
   },
   {
     id: 'lakshmi_female',
     name: 'Lakshmi',
     gender: 'female',
     ageRange: '38–46 years old',
-    accent: 'Distinguished South Indian English with refined phrasing and gentle dignity',
-    timbre: 'Deep warmth, reassuring maternal authority, calming acoustic depth',
+    accent: 'Refined Indian English with gentle dignity and clear phrasing',
+    timbre: 'Deep warmth, reassuring authority, calming acoustic depth',
     pitch: 'Medium-low female register',
-    vocalCharacter: 'Senior corporate relations head, utmost reliability, reassuring care',
+    vocalCharacter: 'Warm, calming, dependable, and reassuring narrator',
     basePrebuiltVoice: 'Kore',
-    badge: 'Senior Relations',
-    description: 'Calming and deeply trustworthy voice emphasizing passenger well-being, duty of care, and safety.',
+    badge: 'Warm & Calm',
+    description: 'Calming and trustworthy voice ideal for guided content, wellness, and educational narration.',
   },
   {
     id: 'meera_female',
     name: 'Meera',
     gender: 'female',
     ageRange: '29–35 years old',
-    accent: 'Fluent, neutral pan-Indian English, national broadcast style',
-    timbre: 'Clean, captivating, melodic corporate storyteller timbre',
+    accent: 'Fluent, neutral pan-Indian English, broadcast style',
+    timbre: 'Clean, captivating, melodic storyteller timbre',
     pitch: 'Medium',
-    vocalCharacter: 'Poised commercial storyteller, uplifting, confident, and professional',
+    vocalCharacter: 'Poised storyteller, uplifting, confident, and expressive',
     basePrebuiltVoice: 'Zephyr',
-    badge: 'Brand Storyteller',
-    description: 'Inspiring commercial narration for sustainability initiatives, company milestones, and enterprise pitches.',
+    badge: 'Storyteller',
+    description: 'Inspiring narration for brand stories, commercials, documentaries, and announcements.',
   },
 ];
 
 export const PRESET_SCRIPTS = [
   {
-    id: 'script-default',
-    title: 'Locked Master Prompt Script',
-    tag: 'Official Spec',
-    description: 'The master voice prompt input script for JSR Travels employee transportation.',
-    text: 'In the fast-paced corporate world, reliable employee transportation is key to your business success.',
-    targetDuration: '4.2s',
+    id: 'script-explainer',
+    title: 'Product Explainer Intro',
+    tag: 'Explainer',
+    text: 'Welcome to Voiceover Studio. Turn any script into clear, natural narration in seconds—ready for videos, presentations, and podcasts.',
+    targetDuration: '6s',
   },
   {
-    id: 'script-punctuality',
-    title: 'Punctuality & Safety Assurance',
-    tag: 'Enterprise Assurance',
-    description: 'Emphasizes GPS telematics, verified chauffeurs, and corporate schedule adherence.',
-    text: 'At JSR Travels, we deliver punctuality, advanced GPS telematics, and verified chauffeurs so your team arrives safe, refreshed, and on time, every single day.',
-    targetDuration: '8.4s',
+    id: 'script-youtube',
+    title: 'Video & Podcast Narration',
+    tag: 'YouTube / Audio',
+    text: 'In today’s episode, we’re breaking down three simple habits that save hours every week and keep your creative projects moving smoothly.',
+    targetDuration: '8s',
   },
   {
-    id: 'script-fleet',
-    title: 'Executive Fleet Showcase',
-    tag: 'Mobility Fleet',
-    description: 'Highlights executive sedans to corporate transit coaches for enterprise scale.',
-    text: 'From premium executive sedans to high-capacity corporate coaches, JSR Travels customizes employee mobility solutions tailored for enterprise scale.',
-    targetDuration: '7.8s',
+    id: 'script-commercial',
+    title: 'Short Promo / Ad Read',
+    tag: 'Commercial',
+    text: 'Built for speed, clarity, and everyday reliability. Discover a smarter way to get your work done—faster than ever before.',
+    targetDuration: '7s',
   },
   {
-    id: 'script-command-center',
-    title: '24/7 Operations Command Center',
-    tag: 'Operations',
-    description: 'Highlights 24/7 live route telemetry and fleet management peace of mind.',
-    text: 'Our dedicated round-the-clock command center tracks every route in real-time, giving fleet managers seamless control and employees complete peace of mind.',
-    targetDuration: '8.1s',
-  },
-  {
-    id: 'script-culture',
-    title: 'Talent Retention & Well-Being',
-    tag: 'Talent & HR',
-    description: 'Corporate HR focus on reducing commute stress and empowering team productivity.',
-    text: 'Transform your daily workforce commute into a productive, stress-free journey. Partner with JSR Travels to elevate employee satisfaction and corporate performance.',
-    targetDuration: '7.5s',
+    id: 'script-elearning',
+    title: 'Tutorial & E-Learning Module',
+    tag: 'Education',
+    text: 'Before we begin the hands-on walkthrough, take a moment to review the core layout on screen. Notice how each control is grouped by workflow.',
+    targetDuration: '9s',
   },
 ];
 
-export const MASTER_PROMPT_DOC = `# MASTER VOICE GENERATION PROMPT — JSR TRAVELS
-
-## VOICE IDENTITY SPECIFICATIONS — INDIAN VOICES (MEN & WOMEN)
-
-Corporate transportation and mobility brand narration featuring authentic Indian English voices for nationwide executive audiences.
-
-### 1. MEN PROFILES (Baritone & Grounded Authority)
-- **Rajesh (30–38yo):** Master locked male identity. South Indian English cadence, rich chest resonance baritone, warm, confident, mature, trustworthy.
-- **Arjun (28–34yo):** Contemporary urban Indian executive, agile, tech-forward, energetic baritone-tenor.
-- **Vikram (40–48yo):** Senior fleet director, measured low baritone, maximum safety assurance.
-- **Dev (32–36yo):** Commercial broadcast presenter, crisp advertising cadence.
-
-### 2. WOMEN PROFILES (Polished & Reassuring Poise)
-- **Priya (30–36yo):** Premier corporate executive female voice. South Indian English elegance, silky smooth resonance, pristine diction.
-- **Ananya (26–32yo):** Modern mobility host, bright, contemporary metro Indian English, engaging and empathetic.
-- **Lakshmi (38–46yo):** Senior corporate relations, deep acoustic warmth, calming maternal authority.
-- **Meera (29–35yo):** Commercial brand storyteller, melodic and uplifting enterprise narration.
-
-### 3. VOICE CONSISTENCY — CRITICAL
-Maintain consistent vocal age, accent, pitch range, and vocal resonance throughout every generation.
-Treat this prompt as a fixed voice specification for each selected persona.
-
-### 4. SPEAKING STYLE
-Deliver scripts in natural, fluent Indian English accents. Steady 125–145 words per minute. Smooth transitions, controlled breathing, natural pauses at punctuation.
-
-### 5. PRONUNCIATION RULES
-Any mention of "JSR Travels" must be pronounced consistently as "J-S-R Travels", with each initial spoken clearly as an individual letter.
-
-### 6. AUDIO QUALITY & OUTPUT RULES
-Dry, close-miked studio narration, 24kHz studio master. Voiceover only. No background music, no sound effects, no intro/outro greetings.
-
-### SCRIPT INPUT
-[In the fast-paced corporate world, reliable employee transportation is key to your business success.]`;
-
 /**
- * Generates voiceover via server Gemini 3.8 TTS endpoint
+ * Generates voiceover via server Gemini TTS endpoint, falling back cleanly to browser speech preview when unavailable.
  */
 export async function generateVoiceover(params: VoiceGenerationParams): Promise<VoiceGenerationResult> {
   const { script, voiceId, modelName, emotionVariation, speedWpm } = params;
   const wordCount = script.split(/\s+/).filter(Boolean).length;
   const id = `take-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-  const profile = INDIAN_VOICE_PROFILES.find((v) => v.id === voiceId) || INDIAN_VOICE_PROFILES[0];
+  const profile = VOICE_PROFILES.find((v) => v.id === voiceId) || VOICE_PROFILES[0];
+  const estimatedDurationSec = Math.max(1.5, Math.round((wordCount / (speedWpm || 135)) * 60 * 10) / 10);
 
   try {
     const response = await fetch('/api/voice/generate', {
@@ -250,14 +237,11 @@ export async function generateVoiceover(params: VoiceGenerationParams): Promise<
       }),
     });
 
-    let isQuotaExceeded = false;
     if (response.ok) {
       const data = await response.json();
-      if (data.isQuotaExceeded) {
-        isQuotaExceeded = true;
-      }
       if (data.success && data.audioBase64) {
-        const audioBlob = base64ToBlob(data.audioBase64, data.mimeType || 'audio/wav');
+        const mimeType = data.mimeType || 'audio/wav';
+        const audioBlob = base64ToBlob(data.audioBase64, mimeType);
         const audioUrl = URL.createObjectURL(audioBlob);
 
         return {
@@ -265,111 +249,80 @@ export async function generateVoiceover(params: VoiceGenerationParams): Promise<
           audioUrl,
           audioBlob,
           audioBase64: data.audioBase64,
+          mimeType,
           script,
-          durationSec: data.estimatedDurationSec || Math.round((wordCount / speedWpm) * 60 * 10) / 10,
+          durationSec: data.estimatedDurationSec || estimatedDurationSec,
           wordCount,
           voiceProfile: profile,
           voiceName: profile.name,
           voiceGender: profile.gender,
           modelUsed: data.modelUsed || modelName,
           emotionVariation,
+          speedWpm,
           createdAt: data.generatedAt || new Date().toISOString(),
           isFallback: false,
         };
       }
-    }
 
-    return synthesizeClientSpeech(params, id, wordCount, profile, isQuotaExceeded);
+      return {
+        id,
+        audioUrl: null,
+        audioBlob: null,
+        script,
+        durationSec: estimatedDurationSec,
+        wordCount,
+        voiceProfile: profile,
+        voiceName: profile.name,
+        voiceGender: profile.gender,
+        modelUsed: 'Browser Speech Fallback',
+        emotionVariation,
+        speedWpm,
+        createdAt: new Date().toISOString(),
+        isFallback: true,
+        isQuotaExceeded: Boolean(data.isQuotaExceeded),
+        missingApiKey: Boolean(data.missingApiKey),
+        fallbackMessage: data.message,
+      };
+    }
   } catch {
-    // Quiet fallback to client synthesis
-    return synthesizeClientSpeech(params, id, wordCount, profile, false);
+    // Fall through to browser speech fallback
   }
-}
-
-/**
- * Client Speech Synthesizer fallback respecting the selected Indian voice profile
- */
-async function synthesizeClientSpeech(
-  params: VoiceGenerationParams,
-  id: string,
-  wordCount: number,
-  profile: IndianVoiceProfile,
-  isQuotaExceeded = false
-): Promise<VoiceGenerationResult> {
-  const { script, emotionVariation, speedWpm } = params;
-  const durationSec = Math.max(2, Math.round((wordCount / (speedWpm || 135)) * 60 * 10) / 10);
-
-  const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-  const sampleRate = audioCtx.sampleRate;
-  const frameCount = Math.floor(sampleRate * durationSec);
-  const buffer = audioCtx.createBuffer(1, frameCount, sampleRate);
-  const channelData = buffer.getChannelData(0);
-
-  const words = script.split(/\s+/).filter(Boolean);
-  const wordDuration = frameCount / words.length;
-  const isFemale = profile.gender === 'female';
-
-  // Female voice base frequency ~210Hz; Male voice ~125Hz
-  const fundamentalFreq = isFemale ? 210 : 125;
-
-  for (let i = 0; i < frameCount; i++) {
-    const t = i / sampleRate;
-    const wordPhase = (i % wordDuration) / wordDuration;
-
-    let env = 0;
-    if (wordPhase < 0.85) {
-      env = Math.sin((wordPhase / 0.85) * Math.PI);
-    }
-
-    const baseFreq = fundamentalFreq + Math.sin(t * 3.8) * (isFemale ? 14 : 8);
-    const f1 = Math.sin(2 * Math.PI * baseFreq * t);
-    const f2 = Math.sin(2 * Math.PI * (baseFreq * 2) * t) * (isFemale ? 0.35 : 0.45);
-    const f3 = Math.sin(2 * Math.PI * (baseFreq * 3.5) * t) * (isFemale ? 0.2 : 0.25);
-    const articulation = (Math.random() * 2 - 1) * 0.035 * (wordPhase < 0.15 ? 1.4 : 0.35);
-
-    const voiceSample = (f1 + f2 + f3 + articulation) * env * 0.32;
-    channelData[i] = voiceSample;
-  }
-
-  const audioBlob = audioBufferToWav(buffer);
-  const audioUrl = URL.createObjectURL(audioBlob);
 
   return {
     id,
-    audioUrl,
-    audioBlob,
+    audioUrl: null,
+    audioBlob: null,
     script,
-    durationSec,
+    durationSec: estimatedDurationSec,
     wordCount,
     voiceProfile: profile,
-    voiceName: `${profile.name} (Client Studio Fallback)`,
+    voiceName: profile.name,
     voiceGender: profile.gender,
-    modelUsed: `Web Speech Studio (${profile.gender === 'female' ? 'en-IN Female' : 'en-IN Male'})`,
+    modelUsed: 'Browser Speech Fallback',
     emotionVariation,
+    speedWpm,
     createdAt: new Date().toISOString(),
     isFallback: true,
-    isQuotaExceeded,
+    fallbackMessage: 'Server unreachable. Browser speech preview is available.',
   };
 }
 
 /**
- * Plays speech using window.speechSynthesis configured for Indian English male or female delivery
+ * Plays speech using window.speechSynthesis configured for the selected voice profile
  */
 export function speakWithBrowserEngine(
   text: string,
-  profile: IndianVoiceProfile,
+  profile: VoiceProfile,
   onStart?: () => void,
   onEnd?: () => void,
-  onBoundary?: (charIndex: number) => void
+  onBoundary?: (charIndex: number) => void,
+  speedWpm = 135
 ): SpeechSynthesisUtterance | null {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
 
   window.speechSynthesis.cancel();
 
-  // Normalize "JSR Travels" to "J. S. R. Travels"
-  const normalizedText = text.replace(/\bJSR\b/g, 'J. S. R.');
-  const utterance = new SpeechSynthesisUtterance(normalizedText);
-
+  const utterance = new SpeechSynthesisUtterance(text);
   const voices = window.speechSynthesis.getVoices();
   const isFemale = profile.gender === 'female';
 
@@ -409,8 +362,8 @@ export function speakWithBrowserEngine(
   }
 
   utterance.lang = 'en-IN';
-  utterance.rate = 0.94; // Steady ~135 WPM
-  utterance.pitch = isFemale ? 1.08 : 0.9; // Higher pitch for women, baritone depth for men
+  utterance.rate = Math.max(0.7, Math.min(1.4, (speedWpm || 135) / 140));
+  utterance.pitch = isFemale ? 1.08 : 0.9;
 
   if (onStart) utterance.onstart = onStart;
   if (onEnd) utterance.onend = onEnd;

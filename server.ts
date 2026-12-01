@@ -4,15 +4,20 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
+if (process.env.APP_ENV) {
+  dotenv.config({ path: `.env.${process.env.APP_ENV}` });
+}
 dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-const port = 3000;
+const port = Number(process.env.PORT) || 3000;
+const appEnv =
+  process.env.APP_ENV || (process.env.NODE_ENV === 'production' ? 'production' : 'development');
 
 app.use(express.json({ limit: '15mb' }));
 
-export interface IndianVoiceProfile {
+export interface VoiceProfile {
   id: string;
   name: string;
   gender: 'male' | 'female';
@@ -26,60 +31,60 @@ export interface IndianVoiceProfile {
   description: string;
 }
 
-// Master Indian Voice Catalog - Men & Women
-export const INDIAN_VOICE_PROFILES: IndianVoiceProfile[] = [
+// Voice Catalog - Men & Women
+export const VOICE_PROFILES: VoiceProfile[] = [
   // Men
   {
     id: 'rajesh_male',
     name: 'Rajesh',
     gender: 'male',
     ageRange: '30–38 years old',
-    accent: 'Natural, neutral Indian English with authentic South Indian pronunciation influence',
+    accent: 'Natural, neutral Indian English with warm South Indian cadence',
     timbre: 'Rich baritone, natural chest resonance, clean and smooth tonal texture',
     pitch: 'Medium to medium-low',
-    vocalCharacter: 'Warm, confident, mature, trustworthy, polished corporate narrator',
+    vocalCharacter: 'Warm, confident, mature, trustworthy, polished narrator',
     basePrebuiltVoice: 'Fenrir',
-    badge: 'Master Locked Male Spec',
-    description: 'The flagship corporate narrator for JSR Travels. Resonant baritone with reassuring authority.',
+    badge: 'Flagship Narrator',
+    description: 'Resonant baritone with reassuring authority, ideal for documentaries, explainers, and brand narration.',
   },
   {
     id: 'arjun_male',
     name: 'Arjun',
     gender: 'male',
     ageRange: '28–34 years old',
-    accent: 'Urban pan-Indian corporate English (Bangalore/Hyderabad/Mumbai executive)',
+    accent: 'Urban pan-Indian English, crisp and articulate',
     timbre: 'Clear, crisp, energetic baritone-tenor, smooth and approachable',
     pitch: 'Medium',
-    vocalCharacter: 'Modern, confident, articulate, tech-forward mobility leader',
+    vocalCharacter: 'Modern, confident, articulate, upbeat presenter',
     basePrebuiltVoice: 'Puck',
-    badge: 'Modern Executive',
-    description: 'Fresh and dynamic corporate tone ideal for innovation, app-based mobility, and youth workforce.',
+    badge: 'Modern Presenter',
+    description: 'Fresh and dynamic tone ideal for product demos, YouTube videos, and tech walkthroughs.',
   },
   {
     id: 'vikram_male',
     name: 'Vikram',
     gender: 'male',
     ageRange: '40–48 years old',
-    accent: 'Seasoned Indian English with distinguished corporate cadence',
+    accent: 'Seasoned Indian English with distinguished cadence',
     timbre: 'Deep grounded baritone, heavy chest presence, steady pacing',
     pitch: 'Medium-low to low',
-    vocalCharacter: 'Senior director, maximum safety assurance, dependable and steadfast',
+    vocalCharacter: 'Senior narrator, dependable, calm, and authoritative',
     basePrebuiltVoice: 'Charon',
-    badge: 'Senior Director',
-    description: 'Commanding, highly experienced voice conveying safety, punctuality, and fleet leadership.',
+    badge: 'Deep Baritone',
+    description: 'Commanding, experienced voice well suited for audiobooks, training, and serious narration.',
   },
   {
     id: 'dev_male',
     name: 'Dev',
     gender: 'male',
     ageRange: '32–36 years old',
-    accent: 'Polished Indian commercial English with television advertising precision',
+    accent: 'Polished neutral Indian English with broadcast precision',
     timbre: 'Punchy, articulate, resonant broadcast timbre',
     pitch: 'Medium',
-    vocalCharacter: 'Crisp commercial voiceover artist, premium automotive delivery',
+    vocalCharacter: 'Crisp commercial voiceover artist, engaging delivery',
     basePrebuiltVoice: 'Fenrir',
     badge: 'Commercial Broadcast',
-    description: 'Sharp commercial tone tailored for brand films, television commercials, and investor reels.',
+    description: 'Sharp commercial tone tailored for ads, promos, trailers, and launch reels.',
   },
 
   // Women
@@ -88,13 +93,13 @@ export const INDIAN_VOICE_PROFILES: IndianVoiceProfile[] = [
     name: 'Priya',
     gender: 'female',
     ageRange: '30–36 years old',
-    accent: 'Natural neutral Indian English with elegant South Indian executive cadence',
-    timbre: 'Warm, polished, clear, silky smooth resonance with pristine diction',
-    pitch: 'Medium to medium-high with grounded chest warmth',
-    vocalCharacter: 'Authoritative yet approachable, composed, trustworthy corporate leader',
+    accent: 'Natural neutral Indian English with elegant cadence',
+    timbre: 'Warm, polished, clear, smooth resonance with crisp diction',
+    pitch: 'Medium to medium-high with grounded warmth',
+    vocalCharacter: 'Authoritative yet approachable, composed, trustworthy narrator',
     basePrebuiltVoice: 'Kore',
-    badge: 'Flagship Corporate Female',
-    description: 'The premier female voice for JSR Travels. Perfectly balanced authority and corporate warmth.',
+    badge: 'Flagship Female',
+    description: 'Balanced warmth and clarity for explainers, e-learning, and professional narration.',
   },
   {
     id: 'ananya_female',
@@ -104,74 +109,126 @@ export const INDIAN_VOICE_PROFILES: IndianVoiceProfile[] = [
     accent: 'Contemporary metro Indian English, fluent and crisp',
     timbre: 'Bright, articulate, modern, vibrant with excellent intelligibility',
     pitch: 'Medium-high',
-    vocalCharacter: 'Engaging, forward-thinking, empathetic, corporate mobility host',
+    vocalCharacter: 'Engaging, friendly, empathetic presenter',
     basePrebuiltVoice: 'Zephyr',
-    badge: 'Modern Mobility Host',
-    description: 'Bright and articulate, ideal for onboarding, digital mobility walkthroughs, and modern campaigns.',
+    badge: 'Modern Host',
+    description: 'Bright and articulate, great for onboarding, tutorials, podcasts, and social videos.',
   },
   {
     id: 'lakshmi_female',
     name: 'Lakshmi',
     gender: 'female',
     ageRange: '38–46 years old',
-    accent: 'Distinguished South Indian English with refined phrasing and gentle dignity',
-    timbre: 'Deep warmth, reassuring maternal authority, calming acoustic depth',
+    accent: 'Refined Indian English with gentle dignity and clear phrasing',
+    timbre: 'Deep warmth, reassuring authority, calming acoustic depth',
     pitch: 'Medium-low female register',
-    vocalCharacter: 'Senior corporate relations head, utmost reliability, reassuring care',
+    vocalCharacter: 'Warm, calming, dependable, and reassuring narrator',
     basePrebuiltVoice: 'Kore',
-    badge: 'Senior Relations',
-    description: 'Calming and deeply trustworthy voice emphasizing passenger well-being, duty of care, and safety.',
+    badge: 'Warm & Calm',
+    description: 'Calming and trustworthy voice ideal for guided content, wellness, and educational narration.',
   },
   {
     id: 'meera_female',
     name: 'Meera',
     gender: 'female',
     ageRange: '29–35 years old',
-    accent: 'Fluent, neutral pan-Indian English, national broadcast style',
-    timbre: 'Clean, captivating, melodic corporate storyteller timbre',
+    accent: 'Fluent, neutral pan-Indian English, broadcast style',
+    timbre: 'Clean, captivating, melodic storyteller timbre',
     pitch: 'Medium',
-    vocalCharacter: 'Poised commercial storyteller, uplifting, confident, and professional',
+    vocalCharacter: 'Poised storyteller, uplifting, confident, and expressive',
     basePrebuiltVoice: 'Zephyr',
-    badge: 'Brand Storyteller',
-    description: 'Inspiring commercial narration for sustainability initiatives, company milestones, and enterprise pitches.',
+    badge: 'Storyteller',
+    description: 'Inspiring narration for brand stories, commercials, documentaries, and announcements.',
   },
 ];
 
-// Default Locked Script
+// Default sample script
 export const DEFAULT_SCRIPT =
-  'In the fast-paced corporate world, reliable employee transportation is key to your business success.';
+  'Welcome to Voiceover Studio. Type or paste any script here to generate natural, studio-quality narration.';
 
-// Build master prompt according to the Voice Spec
-export function buildMasterPrompt(
+// Build voice direction prompt
+export function buildVoicePrompt(
   scriptText: string,
-  profile: IndianVoiceProfile,
-  emotionVariation = 'corporate_confident'
+  profile: VoiceProfile,
+  emotionVariation = 'natural_confident',
+  speedWpm = 135
 ) {
-  let emotionGuide = 'Confident, authoritative, trustworthy, and composed.';
-  if (emotionVariation === 'reassuring_dependable') {
-    emotionGuide = 'Reassuring, comfortable, deeply dependable, and calm.';
-  } else if (emotionVariation === 'uplifting_inspirational') {
-    emotionGuide = 'Subtly uplifting, forward-looking, inspiring confidence, yet strictly professional.';
+  let emotionGuide = 'Natural, confident, clear, and engaging.';
+  if (emotionVariation === 'warm_conversational' || emotionVariation === 'reassuring_dependable') {
+    emotionGuide = 'Warm, calm, conversational, and reassuring.';
+  } else if (emotionVariation === 'energetic_expressive' || emotionVariation === 'uplifting_inspirational') {
+    emotionGuide = 'Upbeat, expressive, energetic, and inspiring while remaining clear and natural.';
   }
 
+  const clampedWpm = Math.max(100, Math.min(180, speedWpm || 135));
   const genderLabel = profile.gender === 'male' ? 'Indian male' : 'Indian female';
 
-  return `MASTER VOICE SPECIFICATION — JSR TRAVELS (VOICE PROFILE: ${profile.name.toUpperCase()} - ${genderLabel.toUpperCase()})
-You are the locked official corporate voiceover artist for JSR Travels enterprise employee transportation and mobility.
-Voice Profile Specifications:
-- Name & Persona: ${profile.name}, ${profile.ageRange} ${genderLabel}.
+  return `VOICEOVER DIRECTION (VOICE PROFILE: ${profile.name.toUpperCase()} - ${genderLabel.toUpperCase()})
+Voice Profile:
+- Persona: ${profile.name}, ${profile.ageRange} ${genderLabel}.
 - Accent & Cadence: ${profile.accent}.
-- Timbre & Acoustics: ${profile.timbre}.
+- Timbre: ${profile.timbre}.
 - Pitch: ${profile.pitch}.
 - Vocal Character: ${profile.vocalCharacter}.
-- Speaking Rate: Steady 125–145 words per minute with smooth sentence transitions and natural pauses at punctuation.
-- Articulation: Precise consonants, clearly pronounced vowels, authentic Indian English pronunciation without exaggerated syllables.
-- Brand Pronunciation Rule: Any mention of "JSR Travels" MUST be pronounced clearly as individual letters "J-S-R Travels".
-- Emotional Direction: ${emotionGuide} (strictly avoid overacting, shouting, whispering, or exaggerated sales hype).
-- Audio Output Rules: Voiceover only. Dry close-miked studio recording. No background music, no sound effects, no intro/outro greetings.
+- Speaking Rate: Steady ~${clampedWpm} words per minute with smooth sentence transitions and natural pauses at punctuation.
+- Articulation: Precise consonants, clearly pronounced vowels, natural delivery.
+- Delivery Style: ${emotionGuide}
+- Audio Output Rules: Voiceover only. Dry close-miked studio recording. No background music, no sound effects, no extra intro/outro remarks.
 
 SCRIPT:
 ${scriptText}`;
+}
+
+// Wrap raw 16-bit PCM audio from Gemini TTS in a standard 44-byte RIFF/WAVE header
+function ensureWavContainer(base64Audio: string, rawMimeType: string): { audioBase64: string; mimeType: string } {
+  const audioBuffer = Buffer.from(base64Audio, 'base64');
+  const hasRiffHeader =
+    audioBuffer.length >= 12 &&
+    audioBuffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    audioBuffer.subarray(8, 12).toString('ascii') === 'WAVE';
+
+  const normalizedMime = rawMimeType.toLowerCase();
+  const isRawPcm =
+    normalizedMime.includes('l16') ||
+    normalizedMime.includes('pcm') ||
+    normalizedMime.includes('raw');
+
+  if (hasRiffHeader) {
+    return { audioBase64: base64Audio, mimeType: 'audio/wav' };
+  }
+
+  if (!isRawPcm && !normalizedMime.includes('wav')) {
+    return { audioBase64: base64Audio, mimeType: rawMimeType };
+  }
+
+  const rateMatch = rawMimeType.match(/rate=(\d+)/i);
+  const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+  const numChannels = 1;
+  const bitsPerSample = 16;
+  const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+  const blockAlign = numChannels * (bitsPerSample / 8);
+  const dataLength = audioBuffer.length;
+
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + dataLength, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(numChannels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(dataLength, 40);
+
+  const wavBuffer = Buffer.concat([header, audioBuffer]);
+  return {
+    audioBase64: wavBuffer.toString('base64'),
+    mimeType: 'audio/wav',
+  };
 }
 
 // Gemini Client initialization helper
@@ -188,18 +245,24 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
-// Endpoint: Check voice generator status & master spec
+// Endpoint: Health check for staging/production hosts
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({ status: 'ok', environment: appEnv });
+});
+
+// Endpoint: Check voice generator status & voices
 app.get('/api/voice/status', (_req: Request, res: Response) => {
   const hasKey = Boolean(process.env.GEMINI_API_KEY);
   res.json({
     status: 'ok',
+    environment: appEnv,
     hasApiKey: hasKey,
-    voices: INDIAN_VOICE_PROFILES,
+    voices: VOICE_PROFILES,
     defaultVoiceId: 'rajesh_male',
     defaultScript: DEFAULT_SCRIPT,
     supportedModels: [
-      { id: 'gemini-3.8-flash-lite-tts', label: 'Gemini 3.8 Flash Lite TTS (Ultra-fast, high clarity)' },
-      { id: 'gemini-3.8-flash-tts', label: 'Gemini 3.8 Flash TTS (Flagship Voice Studio)' },
+      { id: 'gemini-3.8-flash-lite-tts', label: 'Gemini 3.8 Flash Lite TTS (Fast & Clear)' },
+      { id: 'gemini-3.8-flash-tts', label: 'Gemini 3.8 Flash TTS (Studio Quality)' },
     ],
   });
 });
@@ -218,7 +281,7 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
     script = DEFAULT_SCRIPT,
     voiceId = 'rajesh_male',
     modelName = 'gemini-3.8-flash-lite-tts',
-    emotionVariation = 'corporate_confident',
+    emotionVariation = 'natural_confident',
     speedWpm = 135,
   } = req.body;
 
@@ -229,13 +292,13 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
 
   // Locate requested voice profile or fallback to default Rajesh
   const profile =
-    INDIAN_VOICE_PROFILES.find((v) => v.id === voiceId) || INDIAN_VOICE_PROFILES[0];
+    VOICE_PROFILES.find((v) => v.id === voiceId) || VOICE_PROFILES[0];
 
   const words = trimmedScript.split(/\s+/).filter(Boolean).length;
   const estimatedDurationSec = Math.max(1.5, Math.round((words / (speedWpm || 135)) * 60 * 10) / 10);
 
   // Check audio cache
-  const cacheKey = `${profile.id}_${modelName}_${speedWpm}_${trimmedScript}`;
+  const cacheKey = `${profile.id}_${modelName}_${emotionVariation}_${speedWpm}_${trimmedScript}`;
   if (audioCache.has(cacheKey)) {
     const cached = audioCache.get(cacheKey)!;
     return res.json({
@@ -260,12 +323,13 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
     return res.status(200).json({
       success: false,
       requiresClientFallback: true,
-      message: 'No GEMINI_API_KEY detected on server. Fallback to client high-fidelity speech engine enabled.',
+      missingApiKey: true,
+      message: 'No GEMINI_API_KEY detected on server. Using browser speech fallback.',
       profile,
     });
   }
 
-  const masterStyleInstruction = buildMasterPrompt(trimmedScript, profile, emotionVariation);
+  const voiceDirection = buildVoicePrompt(trimmedScript, profile, emotionVariation, speedWpm);
 
   // Helper to attempt generation with a specific model
   async function attemptGenerate(modelToUse: string) {
@@ -278,7 +342,7 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
             {
               text: trimmedScript,
               speechMetadata: {
-                style: masterStyleInstruction,
+                style: voiceDirection,
               },
             },
           ],
@@ -323,10 +387,10 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
       (p: { inlineData?: { data?: string; mimeType?: string } }) => Boolean(p.inlineData?.data)
     );
 
-    const base64Audio = audioPart?.inlineData?.data;
-    const mimeType = audioPart?.inlineData?.mimeType || 'audio/wav';
+    const rawBase64Audio = audioPart?.inlineData?.data;
+    const rawMimeType = audioPart?.inlineData?.mimeType || 'audio/wav';
 
-    if (!base64Audio) {
+    if (!rawBase64Audio) {
       return res.status(200).json({
         success: false,
         requiresClientFallback: true,
@@ -334,6 +398,8 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
         profile,
       });
     }
+
+    const { audioBase64: base64Audio, mimeType } = ensureWavContainer(rawBase64Audio, rawMimeType);
 
     // Cache generated audio
     audioCache.set(cacheKey, {
@@ -375,8 +441,10 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
       requiresClientFallback: true,
       isQuotaExceeded: isQuota,
       message: isQuota
-        ? 'Gemini TTS daily free-tier quota reached. Switched to Studio Speech Synthesizer.'
-        : 'Gemini request switched to Studio Speech Synthesizer.',
+        ? 'Gemini TTS quota reached. Switched to browser speech preview.'
+        : error?.message
+        ? `Gemini TTS error: ${error.message}`
+        : 'Gemini TTS unavailable. Switched to browser speech preview.',
       profile,
     });
   }
@@ -399,7 +467,7 @@ async function startServer() {
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`JSR Travels Voiceover Studio server running on http://0.0.0.0:${port}`);
+    console.log(`Voiceover Studio (${appEnv}) server running on http://0.0.0.0:${port}`);
   });
 }
 
