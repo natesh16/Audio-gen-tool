@@ -4,16 +4,11 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 
-if (process.env.APP_ENV) {
-  dotenv.config({ path: `.env.${process.env.APP_ENV}` });
-}
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const port = Number(process.env.PORT) || 3000;
-const appEnv =
-  process.env.APP_ENV || (process.env.NODE_ENV === 'production' ? 'production' : 'development');
 
 app.use(express.json({ limit: '15mb' }));
 
@@ -235,19 +230,12 @@ function ensureWavContainer(base64Audio: string, rawMimeType: string): { audioBa
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return new GoogleGenAI({ apiKey });
 }
 
-// Endpoint: Health check for staging/production hosts
+// Endpoint: Health check
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ status: 'ok', environment: appEnv });
+  res.json({ status: 'ok' });
 });
 
 // Endpoint: Check voice generator status & voices
@@ -255,7 +243,6 @@ app.get('/api/voice/status', (_req: Request, res: Response) => {
   const hasKey = Boolean(process.env.GEMINI_API_KEY);
   res.json({
     status: 'ok',
-    environment: appEnv,
     hasApiKey: hasKey,
     voices: VOICE_PROFILES,
     defaultVoiceId: 'rajesh_male',
@@ -450,25 +437,12 @@ app.post('/api/voice/generate', async (req: Request, res: Response) => {
   }
 });
 
-// Vite middleware / Static serving
-async function startServer() {
-  if (process.env.NODE_ENV === 'production') {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
-    });
-  } else {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  }
+// Serve compiled production frontend
+app.use(express.static(path.resolve(__dirname, 'dist')));
+app.get('*', (_req, res) => {
+  res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+});
 
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Voiceover Studio (${appEnv}) server running on http://0.0.0.0:${port}`);
-  });
-}
-
-startServer();
+app.listen(port, '0.0.0.0', () => {
+  console.log(`Voiceover Studio server running on http://0.0.0.0:${port}`);
+});

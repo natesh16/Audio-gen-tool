@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Mic2, Play, Download, Trash2, Check } from 'lucide-react';
 import { StudioPlayer } from './components/StudioPlayer';
 import { VoiceSelector } from './components/VoiceSelector';
@@ -24,18 +24,6 @@ export default function App() {
   const [currentTake, setCurrentTake] = useState<VoiceGenerationResult | null>(null);
   const [takeHistory, setTakeHistory] = useState<VoiceGenerationResult[]>([]);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
-  const [appEnvironment, setAppEnvironment] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch('/api/voice/status')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.environment) {
-          setAppEnvironment(data.environment);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   const handleDownloadCurrent = () => {
     if (!currentTake || !downloadTakeAudio(currentTake)) return;
@@ -89,11 +77,6 @@ export default function App() {
             <span className="font-bold tracking-tight text-base text-white">
               Voiceover Studio
             </span>
-            {appEnvironment === 'staging' && (
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                Staging
-              </span>
-            )}
           </div>
 
           <span className="text-xs text-slate-400">

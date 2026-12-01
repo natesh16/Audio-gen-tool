@@ -1,6 +1,0 @@
-{
-  "name": "Voiceover Studio",
-  "description": "AI-powered voiceover studio for generating natural narration, explainers, promos, and storytelling.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
